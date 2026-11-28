@@ -8,7 +8,7 @@
    ========================================================================== */
 window.INVITA_CONFIG = {
   // Ejemplo: 'https://script.google.com/macros/s/AKfycb.../exec'
-  APPS_SCRIPT_URL: '',
+  APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzbGQ55ZCuRPltjiSRHHyUp0_rDHy7RB0hfsHhNZsKfHCwe3Fs8T0Ed4qgu8BTI0vkK/exec',
 
   // Valores de respaldo. Cuando el catálogo carga, se usan los del panel
   // (Precios y ajustes → WhatsApp y mensajes).
