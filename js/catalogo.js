@@ -9,7 +9,8 @@
 (function () {
   'use strict';
   var CFG = window.INVITA_CONFIG || {};
-  var CLAVE_CACHE = 'invita_xalapa_catalogo_v1';
+  var CLAVE_CACHE = 'invita_xalapa_catalogo_v2';
+  try { localStorage.removeItem('invita_xalapa_catalogo_v1'); } catch (e) {} // copia de versiones anteriores
   var POR_PAGINA = Math.max(3, Number(CFG.POR_PAGINA) || 9);
 
   var el = {
@@ -24,7 +25,8 @@
     preciosNota: document.getElementById('precios-nota')
   };
 
-  var S = { datos: null, categoria: leerCategoriaUrl(), texto: '', mostrados: POR_PAGINA, origen: '' };
+  var S = { datos: null, categoria: leerCategoriaUrl(), texto: '', mostrados: POR_PAGINA, origen: '', error: '' };
+  var DIAG = { activo: /(^|[?&])diagnostico=1(&|$)/.test(location.search), pasos: [] };
 
   /* ---------------- Utilidades ---------------- */
   function esc(s) {
@@ -74,7 +76,7 @@
   function leerCache() {
     try {
       var c = JSON.parse(localStorage.getItem(CLAVE_CACHE) || 'null');
-      if (c && c.datos && c.datos.ok && Date.now() - c.t < 7 * 24 * 3600 * 1000) return c.datos;
+      if (c && c.datos && c.datos.ok && Array.isArray(c.datos.invitaciones) && Date.now() - c.t < 7 * 24 * 3600 * 1000) return c;
     } catch (e) {}
     return null;
   }
@@ -82,8 +84,23 @@
     try { localStorage.setItem(CLAVE_CACHE, JSON.stringify({ t: Date.now(), datos: datos })); } catch (e) {}
   }
 
-  function datosRespaldo() {
-    var lista = (CFG.INVITACIONES_RESPALDO || []).slice();
+  /** Revisa la URL configurada en js/config.js antes de usarla. */
+  function revisarUrl(url) {
+    if (!url) return { ok: false, tipo: 'vacia', texto: 'js/config.js no tiene la URL de Apps Script (APPS_SCRIPT_URL está vacío).' };
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(url)) return { ok: true, tipo: 'local', texto: 'URL local de pruebas.' };
+    if (/\/dev(\?|$)/.test(url)) return { ok: false, tipo: 'dev', texto: 'La URL termina en /dev: es la dirección de prueba y solo funciona para el propietario con sesión iniciada. Usa la URL de la implementación, que termina en /exec.' };
+    if (!/^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)) return { ok: false, tipo: 'formato', texto: 'La URL no tiene el formato https://script.google.com/macros/s/…/exec.' };
+    return { ok: true, tipo: 'ok', texto: 'Formato correcto.' };
+  }
+
+  var MOTIVOS = {
+    tiempo: 'Apps Script no entregó datos del catálogo. Causas habituales: la implementación no tiene acceso «Cualquier usuario», la URL de js/config.js pertenece a otra implementación (o fue archivada) o se publicó una «Nueva implementación» con otra URL.',
+    red: 'El navegador no pudo descargar la respuesta de Apps Script (URL inexistente, sin conexión o bloqueada por una extensión).',
+    respuesta: 'Apps Script respondió, pero con un error.'
+  };
+
+  function datosRespaldo(sinConteos) {
+    var lista = sinConteos ? [] : (CFG.INVITACIONES_RESPALDO || []).slice();
     var cats = {};
     lista.forEach(function (x) {
       cats[x.categoriaSlug] = cats[x.categoriaSlug] || { nombre: x.categoria, slug: x.categoriaSlug, orden: Object.keys(cats).length + 1, total: 0 };
@@ -91,27 +108,108 @@
     });
     (CFG.CATEGORIAS_RESPALDO || []).forEach(function (n, k) {
       var sl = sinAcentos(n).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      if (!cats[sl]) cats[sl] = { nombre: n, slug: sl, orden: k + 1, total: 0 };
+      if (!cats[sl]) cats[sl] = { nombre: n, slug: sl, orden: k + 1, total: sinConteos ? null : 0 };
       else cats[sl].orden = k + 1;
     });
     return { ok: true, invitaciones: lista, categorias: Object.keys(cats).map(function (k) { return cats[k]; }), ajustes: {}, precios: [] };
   }
 
+  /**
+   * Carga del catálogo:
+   *  - Sin URL configurada: se muestra el respaldo de js/config.js (aviso en la consola).
+   *  - Con URL: se muestra al instante la última copia guardada en este navegador y se actualiza
+   *    con el servidor. Si el servidor no responde NO se inventan datos: se conserva la copia o se
+   *    muestra un aviso con «Reintentar». La causa exacta queda en la consola y en ?diagnostico=1.
+   */
   function cargar() {
     var url = String(CFG.APPS_SCRIPT_URL || '').trim();
-    var enCache = leerCache();
-    if (enCache) aplicar(enCache, 'cache');
-    if (!url) {
-      if (!enCache) aplicar(datosRespaldo(), 'respaldo');
+    var rev = revisarUrl(url);
+    var cache = leerCache();
+    DIAG.url = url; DIAG.revision = rev; DIAG.cache = cache ? new Date(cache.t).toLocaleString('es-MX') + ' (' + cache.datos.invitaciones.length + ' invitaciones)' : 'no';
+    S.error = '';
+    if (cache) aplicar(cache.datos, 'cache');
+
+    if (!rev.ok && rev.tipo === 'vacia') {
+      avisar('aviso', rev.texto + ' Se muestra la invitación de respaldo.');
+      if (!cache) aplicar(datosRespaldo(), 'respaldo');
       return;
     }
+    if (!rev.ok) avisar('error', rev.texto);
+    var inicio = Date.now();
+    DIAG.estado = 'consultando…'; pintarDiagnostico();
     jsonp(url, Number(CFG.TIEMPO_ESPERA_MS) || 15000).then(function (d) {
-      if (!d || !d.ok || !Array.isArray(d.invitaciones)) throw new Error((d && d.error) || 'respuesta');
+      DIAG.ms = Date.now() - inicio;
+      if (!d || !d.ok || !Array.isArray(d.invitaciones)) {
+        var e = new Error('respuesta'); e.detalle = (d && d.error) || 'respuesta sin datos'; throw e;
+      }
+      DIAG.estado = 'correcto'; DIAG.servidor = d;
       guardarCache(d);
       aplicar(d, 'servidor');
     }).catch(function (err) {
-      if (window.console) console.warn('Catálogo: no se pudo actualizar desde Apps Script (' + err.message + ').');
-      if (!enCache) aplicar(datosRespaldo(), 'respaldo');
+      DIAG.ms = Date.now() - inicio;
+      var motivo = MOTIVOS[err.message] || err.message;
+      if (err.detalle) motivo += ' Respuesta: ' + (err.detalle === 'no_instalado' ? 'el sistema no está instalado en ese proyecto' : err.detalle) + '.';
+      DIAG.estado = 'falló: ' + err.message;
+      avisar('error', 'No se pudo cargar el catálogo desde Apps Script. ' + motivo + ' URL usada: ' + url);
+      if (cache) {
+        DIAG.estado += ' (se muestra la copia guardada en este navegador)';
+        pintarDiagnostico();
+        return;
+      }
+      S.error = motivo;
+      aplicar(datosRespaldo(true), 'error');
+    });
+  }
+
+  function avisar(nivel, texto) {
+    DIAG.pasos.push(texto);
+    if (window.console) console[nivel === 'error' ? 'error' : 'warn']('Catálogo Invita Xalapa: ' + texto);
+    pintarDiagnostico();
+  }
+
+  /** Panel de diagnóstico: solo con ?diagnostico=1 en la dirección del sitio. */
+  function pintarDiagnostico() {
+    if (!DIAG.activo) return;
+    var caja = document.getElementById('diagnostico-catalogo');
+    if (!caja) {
+      caja = document.createElement('div');
+      caja.id = 'diagnostico-catalogo';
+      var st = caja.style;
+      st.position = 'fixed'; st.left = '12px'; st.bottom = '12px'; st.zIndex = '200'; st.maxWidth = 'min(520px, calc(100vw - 24px))';
+      st.maxHeight = '60vh'; st.overflow = 'auto'; st.background = '#fff'; st.color = '#38152F'; st.border = '2px solid #5E184F';
+      st.borderRadius = '14px'; st.padding = '14px 16px'; st.font = '13px/1.45 system-ui, sans-serif'; st.boxShadow = '0 14px 40px rgba(0,0,0,.25)';
+      document.body.appendChild(caja);
+    }
+    var srv = DIAG.servidor;
+    var filas = [
+      ['URL en js/config.js', DIAG.url || '(vacía)'],
+      ['Revisión de la URL', DIAG.revision ? DIAG.revision.texto : ''],
+      ['Consulta a Apps Script', (DIAG.estado || '') + (DIAG.ms ? ' · ' + DIAG.ms + ' ms' : '')],
+      ['Copia en este navegador', DIAG.cache || 'no'],
+      ['Datos mostrados', S.origen || '—']
+    ];
+    if (srv) {
+      filas.push(['Versión del servidor', (srv.version || '¿anterior a 3.3?') + (srv.revision ? ' · revisión ' + srv.revision : '')]);
+      filas.push(['Invitaciones publicadas', srv.invitaciones.length + ': ' + srv.invitaciones.map(function (x) { return x.nombre + ' (' + x.categoria + ')'; }).join(', ')]);
+      filas.push(['Categorías con diseños', srv.categorias.filter(function (c) { return c.total > 0; }).map(function (c) { return c.nombre + ' → ' + c.slug + ': ' + c.total; }).join(', ') || '—']);
+    }
+    caja.textContent = '';
+    var titulo = document.createElement('b'); titulo.textContent = 'Diagnóstico del catálogo'; titulo.style.fontSize = '14px';
+    caja.appendChild(titulo);
+    var tabla = document.createElement('table'); tabla.style.borderCollapse = 'collapse'; tabla.style.marginTop = '8px'; tabla.style.width = '100%';
+    filas.forEach(function (f) {
+      var tr = document.createElement('tr');
+      var a = document.createElement('td'), b = document.createElement('td');
+      a.textContent = f[0]; b.textContent = f[1];
+      a.style.verticalAlign = 'top'; a.style.padding = '4px 10px 4px 0'; a.style.fontWeight = '700'; a.style.whiteSpace = 'nowrap';
+      b.style.padding = '4px 0'; b.style.wordBreak = 'break-all';
+      tr.appendChild(a); tr.appendChild(b); tabla.appendChild(tr);
+    });
+    caja.appendChild(tabla);
+    DIAG.pasos.forEach(function (t) {
+      var p = document.createElement('p'); p.textContent = t;
+      p.style.margin = '8px 0 0'; p.style.color = '#B4263F'; p.style.fontWeight = '700';
+      caja.appendChild(p);
     });
   }
 
@@ -127,6 +225,7 @@
     renderHero();
     renderPrecios(d);
     el.rejilla.setAttribute('aria-busy', 'false');
+    pintarDiagnostico();
     if (origen !== 'cache') abrirPendiente();
   }
 
@@ -176,7 +275,7 @@
       return '<a class="cel' + (c.total ? '' : ' vacia') + '" href="?categoria=' + esc(c.slug) + '#invitaciones" data-cat-link="' + esc(c.slug) + '">' +
         (img ? '<span class="cel-fondo" data-fondo="' + esc(img) + '"></span>' : '') +
         window.InvitaMovil.html({ imagen: img, tamano: 'chico' }) +
-        '<b>' + esc(c.nombre) + '</b><small>' + (c.total ? c.total + (c.total === 1 ? ' diseño' : ' diseños') : 'Próximamente') + '</small></a>';
+        '<b>' + esc(c.nombre) + '</b><small>' + (c.total == null ? 'Ver diseños' : (c.total ? c.total + (c.total === 1 ? ' diseño' : ' diseños') : 'Próximamente')) + '</small></a>';
     }).join('');
     caja.querySelectorAll('[data-fondo]').forEach(function (f) {
       f.style.backgroundImage = 'url("' + f.getAttribute('data-fondo').replace(/["\\]/g, '') + '")';
@@ -274,7 +373,11 @@
   function renderRejilla(desplazar, soloNuevas) {
     var lista = filtradas();
     var visibles = lista.slice(0, S.mostrados);
-    if (!S.datos.invitaciones.length) {
+    if (S.error && !S.datos.invitaciones.length) {
+      var waErr = document.querySelector('[data-wa="general"]');
+      el.rejilla.innerHTML = '<div class="cat-vacio"><p><b>No pudimos cargar el catálogo en este momento.</b></p><p>Intenta de nuevo en unos segundos o escríbenos y te compartimos los diseños.</p>' +
+        '<button class="btn btn-linea" type="button" data-reintentar>Reintentar</button> <a class="btn btn-primario" href="' + esc(waErr ? waErr.href : '#') + '" target="_blank" rel="noopener">Escríbenos por WhatsApp</a></div>';
+    } else if (!S.datos.invitaciones.length) {
       el.rejilla.innerHTML = '<div class="cat-vacio"><p><b>Muy pronto verás aquí nuestros diseños.</b></p><p>Mientras tanto, escríbenos y te compartimos ejemplos.</p><a class="btn btn-primario" data-wa="general" href="' + esc(document.querySelector('[data-wa="general"]').href) + '" target="_blank" rel="noopener">Escríbenos por WhatsApp</a></div>';
     } else if (!lista.length && S.categoria && !S.texto) {
       var nc = ''; S.datos.categorias.forEach(function (c) { if (c.slug === S.categoria) nc = c.nombre; });
@@ -394,6 +497,13 @@
     }).join('');
     el.preciosNota.textContent = (d.ajustes && d.ajustes.nota_precios) || '';
   }
+
+  el.rejilla.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-reintentar]')) return;
+    el.rejilla.setAttribute('aria-busy', 'true');
+    el.rejilla.innerHTML = '<div class="cat-vacio"><p>Cargando…</p></div>';
+    cargar();
+  });
 
   cargar();
 })();
