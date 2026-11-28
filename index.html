@@ -21,7 +21,6 @@
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/cormorant-garamond-500.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/epilogue-700.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/img/logo-invita-xalapa-960.png" as="image">
   <link rel="preload" href="assets/img/marco-telefono-900.png" as="image">
   <link rel="stylesheet" href="css/styles.css">
   <script src="js/config.js"></script>
@@ -52,20 +51,26 @@
   <!-- ===================== ENCABEZADO ===================== -->
   <header class="cab" id="cab">
     <div class="cab-in envoltura">
-      <a class="cab-logo" href="#inicio" aria-label="Invita Xalapa, inicio">
-        <img src="assets/img/logo-invita-xalapa-480.png" width="1590" height="1166" alt="Invita Xalapa · Invitaciones digitales">
-      </a>
+      <a class="cab-wa" data-wa="general" href="https://wa.me/529613805924" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp"><svg class="ico-wa" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.2-.4.2-.4.7-1.3a.5.5 0 000-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.3c0-.1-.2-.2-.5-.3z"/></svg></a>
       <nav class="menu" id="menu" aria-label="Menú principal">
-        <a href="?categoria=bodas#invitaciones" data-cat-link="bodas">Bodas</a>
-        <a href="?categoria=xv-anos#invitaciones" data-cat-link="xv-anos">XV años</a>
-        <a href="#celebraciones">Más fiestas</a>
-        <a href="#invitaciones">Invitaciones</a>
-        <a href="#nosotros">Quiénes somos</a>
-        <a href="#como-funciona">Cómo funciona</a>
-        <a href="#precios" data-solo-precios hidden>Precios</a>
-        <a href="#contacto">Contacto</a>
-        <a class="btn btn-primario menu-cta" data-wa="general" href="https://wa.me/529613805924" target="_blank" rel="noopener">Escríbenos</a>
+        <div class="menu-grupo menu-izq">
+          <a href="#invitaciones">Invitaciones</a>
+          <a href="?categoria=bodas#invitaciones" data-cat-link="bodas">Bodas</a>
+          <a href="?categoria=xv-anos#invitaciones" data-cat-link="xv-anos">XV años</a>
+          <a href="#celebraciones">Más fiestas</a>
+        </div>
+        <div class="menu-grupo menu-der">
+          <a href="#paquetes" class="menu-paquetes">Paquetes y precios</a>
+          <a href="#nosotros">Nosotros</a>
+          <a href="#como-funciona">Cómo funciona</a>
+          <a href="#precios" data-solo-precios hidden>Precios</a>
+          <a href="#contacto">Contacto</a>
+        </div>
+        <a class="btn btn-primario menu-cta" data-wa="general" href="https://wa.me/529613805924" target="_blank" rel="noopener"><svg class="ico-wa" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.2-.4.2-.4.7-1.3a.5.5 0 000-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.3c0-.1-.2-.2-.5-.3z"/></svg> Escríbenos por WhatsApp</a>
       </nav>
+      <a class="cab-logo" href="#inicio" aria-label="Invita Xalapa, inicio">
+        <img src="assets/img/logo-invita-xalapa-480.png" srcset="assets/img/logo-invita-xalapa-480.png 480w, assets/img/logo-invita-xalapa-960.png 960w" sizes="150px" width="1590" height="1166" alt="Invita Xalapa · Invitaciones digitales">
+      </a>
       <button class="hamburguesa" id="hamburguesa" type="button" aria-controls="menu" aria-expanded="false" aria-label="Abrir menú">
         <span></span><span></span><span></span>
       </button>
@@ -76,49 +81,25 @@
 
     <!-- ===================== INICIO / HERO ===================== -->
     <section class="hero" id="inicio" aria-labelledby="hero-titulo">
-      <div class="hero-fondo" aria-hidden="true"></div>
-      <div class="hero-grid envoltura">
-
-        <aside class="hero-lado hero-izq aparecer">
-          <p class="eyebrow">Nuestra filosofía</p>
-          <p class="hero-lema"><span>Diseño</span><i>+</i><span>Fotografía</span><i>+</i><span>Tecnología</span></p>
-          <p class="hero-nota">Un equipo creativo de diseñadores gráficos, fotógrafos y desarrolladores.</p>
-        </aside>
-
-        <div class="hero-fonos hero-fonos-izq">
-          <div class="hero-movil hero-atras" data-hero="2" aria-hidden="true"></div>
-          <div class="hero-movil hero-frente" data-hero="0"></div>
-        </div>
-
-        <div class="hero-centro">
-          <h1 id="hero-titulo" class="hero-logo">
-            <img src="assets/img/logo-invita-xalapa-960.png" width="1590" height="1166" alt="Invita Xalapa — Invitaciones digitales" fetchpriority="high">
-          </h1>
-          <p class="hero-frase">Diseño, tecnología y experiencias para celebrar.</p>
+      <div class="hero-in envoltura">
+        <div class="hero-texto">
+          <p class="eyebrow">Invitaciones digitales · Xalapa, Veracruz</p>
+          <h1 id="hero-titulo" class="hero-titulo">Invitaciones digitales <span class="script">que se adaptan a tus tiempos</span></h1>
+          <p class="hero-lead">Diseño, tecnología y experiencias para celebrar. Bodas, XV años, bautizos, baby showers, cumpleaños y todas tus fiestas.</p>
+          <p class="hero-lema"><span>Diseño</span><i aria-hidden="true">+</i><span>Fotografía</span><i aria-hidden="true">+</i><span>Tecnología</span></p>
           <div class="hero-botones">
-            <a class="btn btn-primario" href="#invitaciones">Descubrir invitaciones</a>
-            <a class="btn btn-linea" data-wa="general" href="https://wa.me/529613805924" target="_blank" rel="noopener">
-              <svg class="ico-wa" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.2-.4.2-.4.7-1.3a.5.5 0 000-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.3c0-.1-.2-.2-.5-.3z"/></svg>
-              WhatsApp
-            </a>
+            <a class="btn btn-primario" href="#invitaciones">Ver invitaciones</a>
+            <a class="btn btn-linea" href="#paquetes">Paquetes y precios</a>
+          </div>
+          <p class="hero-contacto"><span>Servicio en todo México</span><span class="punto" aria-hidden="true">·</span><a data-wa="general" href="https://wa.me/529613805924" target="_blank" rel="noopener">WhatsApp 961 380 5924</a></p>
+        </div>
+        <div class="hero-muestra">
+          <p class="hero-spoiler" aria-hidden="true">Tócala y recórrela como tus invitados</p>
+          <div class="hero-fonos">
+            <div class="hero-movil hero-frente" data-hero="0"></div>
           </div>
         </div>
-
-        <div class="hero-fonos hero-fonos-der">
-          <div class="hero-movil hero-atras" data-hero="3" aria-hidden="true"></div>
-          <div class="hero-movil hero-frente" data-hero="1"></div>
-        </div>
-
-        <aside class="hero-lado hero-der aparecer">
-          <p class="eyebrow">Nuestro diferenciador</p>
-          <p class="hero-dif">Invitaciones que se adaptan a tus tiempos</p>
-          <p class="hero-nota">Actualiza información y realiza ajustes conforme se acerca tu celebración.</p>
-        </aside>
       </div>
-
-      <p class="hero-contacto envoltura">
-        <span>Xalapa, Veracruz</span><span class="punto" aria-hidden="true">·</span><span>Servicio en todo México</span><span class="punto" aria-hidden="true">·</span><a data-wa="general" href="https://wa.me/529613805924" target="_blank" rel="noopener">WhatsApp 961 380 5924</a>
-      </p>
     </section>
 
     <!-- ===================== CATEGORÍAS ===================== -->
@@ -224,6 +205,41 @@
         </ol>
         <div class="como-cta aparecer">
           <a class="btn btn-primario" data-wa="general" href="https://wa.me/529613805924" target="_blank" rel="noopener">Quiero mi invitación</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PAQUETES Y PRECIOS + COTIZADOR ===================== -->
+    <section class="seccion paquetes" id="paquetes" aria-labelledby="paq-titulo">
+      <div class="envoltura">
+        <div class="titular titular-centro aparecer">
+          <p class="eyebrow">Paquetes y precios</p>
+          <h2 id="paq-titulo">Nuestros <span class="script">paquetes</span></h2>
+          <p class="lead">Elige el paquete que mejor acompañe tu celebración. Precios en pesos mexicanos (MXN).</p>
+        </div>
+        <div class="paq-rejilla" id="paq-rejilla"></div>
+        <noscript><p class="lead">Activa JavaScript para ver los paquetes o escríbenos por WhatsApp al 961 380 5924.</p></noscript>
+
+        <div class="adicionales" id="adicionales" aria-labelledby="adic-titulo">
+          <div class="titular titular-centro aparecer">
+            <p class="eyebrow">Agrega a cualquier paquete</p>
+            <h2 id="adic-titulo" class="h2-medio">Servicios <span class="script">adicionales</span></h2>
+          </div>
+          <div class="adic-lista" id="adic-lista"></div>
+          <h3 class="adic-subtitulo">Niveles de animación</h3>
+          <div class="anim-lista" id="anim-lista"></div>
+        </div>
+
+        <div class="cotizador" id="cotizador" aria-labelledby="coti-titulo">
+          <div class="titular titular-centro aparecer">
+            <p class="eyebrow">Cotizador</p>
+            <h2 id="coti-titulo" class="h2-medio">Diseña tu propia <span class="script">invitación</span></h2>
+            <p class="lead">Elige un paquete o arma tu invitación desde cero. El total se calcula al instante y puedes descargar o compartir tu cotización.</p>
+          </div>
+          <div class="coti-grid">
+            <div class="coti-pasos" id="coti-pasos"></div>
+            <aside class="coti-resumen" id="coti-resumen" aria-live="polite"></aside>
+          </div>
         </div>
       </div>
     </section>
@@ -345,5 +361,6 @@
   <script src="js/main.js" defer></script>
   <script src="js/visor.js" defer></script>
   <script src="js/catalogo.js" defer></script>
+  <script src="js/paquetes.js" defer></script>
 </body>
 </html>

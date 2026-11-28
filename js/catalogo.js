@@ -419,13 +419,15 @@
     var cajas = document.querySelectorAll('.hero [data-hero]');
     cajas.forEach(function (caja) {
       var n = Number(caja.getAttribute('data-hero'));
-      var x = orden.length ? orden[n % orden.length] : null;
+      var x = orden.length ? orden[(n + (S.heroOffset || 0)) % orden.length] : null;
       var frente = caja.classList.contains('hero-frente');
       if (x && caja.getAttribute('data-id') === x.id && caja.firstChild) return; // ya está
       caja.classList.remove('activo');
       caja.setAttribute('data-id', x ? x.id : '');
       caja.innerHTML = window.InvitaMovil.html({ imagen: x ? (frente ? x.imagen : (x.imagenes[0] || x.imagen)) : '', prioridad: frente, vivo: frente && !!x }) +
-        (frente && x ? '<span class="hero-pie">Modelo <b>' + esc(x.nombre) + '</b><button type="button" data-pantalla aria-label="Ver ' + esc(x.nombre) + ' en pantalla completa">Pantalla completa ⤢</button></span>' : '');
+        (frente && x ? '<span class="hero-pie"><span class="hero-modelo">Modelo: <b>' + esc(x.nombre) + '</b></span>' +
+          '<span class="hero-acciones"><button type="button" data-pantalla aria-label="Ver ' + esc(x.nombre) + ' en pantalla completa">Pantalla completa</button>' +
+          (orden.length > 1 ? '<button type="button" data-otro aria-label="Mostrar otro diseño">Otro diseño ›</button>' : '') + '</span></span>' : '');
       if (frente && x) {
         var movil = caja.querySelector('.movil');
         movil.setAttribute('role', 'button');
@@ -451,6 +453,14 @@
   document.querySelector('.hero').addEventListener('click', function (e) {
     var caja = e.target.closest('.hero-frente');
     if (!caja || !S.datos) return;
+    if (e.target.closest('[data-otro]')) {
+      S.heroOffset = (S.heroOffset || 0) + 1;
+      caja.removeAttribute('data-id');
+      renderHero();
+      var m = document.querySelector('.hero-frente .movil');
+      if (m) m.focus({ preventScroll: true });
+      return;
+    }
     if (e.target.closest('[data-pantalla]')) {
       var x = heroItem(caja);
       if (x) {
