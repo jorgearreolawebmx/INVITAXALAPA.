@@ -296,8 +296,8 @@ p{margin:0 0 1em}
 .pie a:hover{color:var(--vino)}
 .pie-final{display:flex;justify-content:space-between;align-items:center;gap:16px;border-top:1px solid var(--hilo);margin-top:36px;padding-top:20px;font-size:.8rem;color:var(--tinta-3)}
 .pie-fondo{display:flex;justify-content:center;padding:22px 0 0}
-.engrane{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;opacity:.55;transition:opacity .25s,background .25s,transform .6s}
-.engrane svg{width:20px;height:20px;fill:none;stroke:var(--tinta-2);stroke-width:1.6;stroke-linejoin:round}
+.engrane{flex:none;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;opacity:.8;background:#fff;border:1px solid var(--hilo);transition:opacity .25s,background .25s,transform .6s}
+.engrane svg{width:22px;height:22px;fill:none;stroke:var(--vino);stroke-width:1.6;stroke-linejoin:round}
 .engrane:hover,.engrane:focus-visible{opacity:1;background:var(--beige);transform:rotate(90deg)}
 
 /* ---------- Vista previa (como en el teléfono) ---------- */
@@ -417,7 +417,7 @@ html.visor-abierto,html.visor-abierto body{overflow:hidden}
   .banda-botones .btn{width:100%}
   .contacto-datos{padding:4px 20px}
   .pie-grid{grid-template-columns:1fr}
-  .pie-final{flex-direction:row;align-items:flex-end}
+  .pie-final{flex-direction:row;align-items:center;padding-bottom:78px}
   .flotante span{display:none}
   .flotante{padding:15px;right:16px;bottom:16px}
 }
